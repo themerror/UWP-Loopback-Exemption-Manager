@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Loopback (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Loopback (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

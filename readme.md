@@ -1,26 +1,111 @@
-# Project Description
+# Loopback Exemption Manager
 
-This project is enhancement of [Windows Loopback Exemption Manager](https://github.com/tiagonmas/Windows-Loopback-Exemption-Manager).
+A modern Windows desktop utility for managing loopback network exemptions for Universal Windows Platform / MSIX / AppContainer applications.
 
-GUI to enable Loopback Exemptions for Universal Windows Apps and Windows 8, 8.1, 10 Modern UI Apps.
+This is an independent rewrite built with **WinUI 3**, **Windows App SDK**, **CsWin32** generated Win32 bindings, and **.NET Native AOT**, using only public Windows API documentation. It replaces the earlier WPF implementation with native Fluent Design UI, improved performance, and both packaged and unpackaged deployment options.
 
-By default, Windows Modern UI and Universal Apps are forbidden to send network traffic to the local Computer. In order to debug Apps with a tool, we need to enable Loopback capabilities for those Apps.
-This tool enables the management of the Apps that can connect to the local Computer.
+## Features
 
-# More information about this topic
-- [Revisiting Fiddler and Win8+ Immersive applications](https://docs.microsoft.com/en-us/archive/blogs/fiddler/revisiting-fiddler-and-win8-immersive-applications])
-- [Fiddler and Windows 8 Metro-style applications](https://docs.microsoft.com/en-us/archive/blogs/fiddler/fiddler-and-windows-8-metro-style-applications)
-- [How to enable loopback and troubleshoot network isolation (Windows Store apps)](https://docs.microsoft.com/en-us/previous-versions/windows/apps/hh780593(v=win.10))
+- Lists installed AppContainers with display name, container name, and working directory
+- Search by app name or directory
+- Filter between all, exempted, and non-exempted apps
+- Toggle exemptions, select all/deselect all, save, and refresh
+- Resizable columns by dragging the header splitters
+- Per-row copy button copies display name, container name, working directory, and SID
+- Unsaved-changes protection when closing the window
+- Native Fluent Design UI with Mica backdrop, custom title bar, InfoBar notifications, and accessible controls
+- Portable single-file build (~72 MB compressed) for convenient distribution
+- Four publish profiles: `MSIX-Depend`, `MSIX-SelfContain`, `Unpackaged-SelfContain`, `Unpackaged-SelfContain-SingleFile`
+- Windows 11 / .NET 11 Native AOT builds for MSIX and unpackaged folder distributions
 
-# Network Isolation APIs
-Check the source code of this project on a sample usage of the Network Isolation APIs : 
-NetworkIsolationEnumAppContainers 
-NetworkIsolationFreeAppContainers 
-NetworkIsolationGetAppContainerConfig 
-NetworkIsolationSetAppContainerConfig
+## Requirements
 
-![Loopback Exemption Manager](loopbackSampleExecution.png)
+- Windows 10 version 1809 or later (elevated packaged WinUI 3 apps require Windows 11)
+- Administrator privileges to change system-wide loopback exemptions
+- [.NET 11 SDK](https://dotnet.microsoft.com/)
+- Visual Studio or Build Tools with the **Desktop development with C++** workload for Native AOT
+- [WinApp CLI](https://github.com/microsoft/WinAppCli) 0.7 or later for running and packaging
 
-This tool does basically the same thing as Fiddler EnableLoopback Utility.
+## Build and run
 
-Thanks to [Eric Lawrence](http://stackoverflow.com/users/126229/ericlaw) for helping with the PInvokes.
+```powershell
+# Build the solution
+dotnet build Loopback.slnx
+
+# Run the packaged development build (requires Administrator / UAC)
+cd Loopback
+winapp run . --detach --json
+
+# Run the Native AOT packaged build
+winapp run . --aot -c Release --arch x64 --detach --json
+```
+
+## Publish profiles
+
+All profiles default to x64; add `-p:Platform=ARM64` to publish for ARM64.
+
+| Profile | Output | Runtime |
+|---------|--------|---------|
+| `MSIX-Depend` | `Loopback\AppPackages\Loopback_1.0.0.0_Test\Loopback_1.0.0.0_x64.msix` (~4 MB unsigned) | MSIX, framework-dependent on Windows App Runtime 2.7, .NET Native AOT |
+| `MSIX-SelfContain` | `Loopback\AppPackages\Loopback_1.0.0.0_Test\Loopback_1.0.0.0_x64.msix` (~27 MB unsigned) | MSIX, self-contained Windows App SDK, .NET Native AOT |
+| `Unpackaged-SelfContain` | folder under `Loopback\bin\Release\net11.0-windows10.0.26100.0\win-x64\Unpackaged-SelfContain\` | Unpackaged self-contained, .NET Native AOT |
+| `Unpackaged-SelfContain-SingleFile` | single `Loopback.exe` under `...\win-x64\Unpackaged-SelfContain-SingleFile\` (~72 MB compressed) | Unpackaged self-contained, single-file CoreCLR |
+
+```powershell
+dotnet publish Loopback\Loopback.csproj -c Release -p:Platform=x64 -p:PublishProfile=MSIX-Depend
+dotnet publish Loopback\Loopback.csproj -c Release -p:Platform=x64 -p:PublishProfile=MSIX-SelfContain
+dotnet publish Loopback\Loopback.csproj -c Release -p:Platform=x64 -p:PublishProfile=Unpackaged-SelfContain
+dotnet publish Loopback\Loopback.csproj -c Release -p:Platform=x64 -p:PublishProfile=Unpackaged-SelfContain-SingleFile
+
+# ARM64 example
+dotnet publish Loopback\Loopback.csproj -c Release -p:Platform=ARM64 -p:PublishProfile=Unpackaged-SelfContain-SingleFile
+```
+
+> **Single-file + Native AOT limitation:** .NET Native AOT does not support bundling the native Windows App SDK runtime files into a single self-extracting executable (`IncludeNativeLibrariesForSelfExtract` is not implemented for `PublishAot`). The `Unpackaged-SelfContain-SingleFile` profile therefore uses self-contained CoreCLR + compressed single-file extraction so it produces an actual single EXE. The other three profiles use Native AOT. `MSIX-Depend` requires the Windows App Runtime 2.7 to be installed on the target machine.
+
+### Signing an MSIX (optional)
+
+```powershell
+cd Loopback
+winapp cert generate --manifest .\Package.appxmanifest
+
+# Option 1: trust the dev certificate (admin), then install the published MSIX
+winapp cert install .\devcert.pfx
+
+# Option 2: sign the published MSIX before distribution
+winapp sign .\AppPackages\Loopback_1.0.0.0_Test\Loopback_1.0.0.0_x64.msix .\devcert.pfx
+```
+
+Keep generated `.pfx` files and passwords out of source control.
+
+## How it works
+
+The application enumerates AppContainers and reads the current loopback exemption list through the Windows Firewall Network Isolation APIs:
+
+- `NetworkIsolationEnumAppContainers`
+- `NetworkIsolationFreeAppContainers`
+- `NetworkIsolationGetAppContainerConfig`
+- `NetworkIsolationSetAppContainerConfig`
+
+Saving writes the full desired exemption list back to Windows. Changes are applied only when **Save** is clicked; **Refresh** reloads the list from the operating system.
+
+## Project structure
+
+```text
+Loopback/
+  App.xaml(.cs)              WinUI application entry point
+  MainWindow.xaml(.cs)       Mica window, custom title bar, window sizing
+  MainPage.xaml(.cs)         App list UI, filtering, close confirmation
+  Models/AppEntry.cs         Observable AppContainer row model
+  NativeMethods.txt          CsWin32 API list
+  NativeMethods.json         CsWin32 settings (AOT-safe, no runtime marshaling)
+  Services/LoopbackService.cs Enumeration, reading, and saving exemptions via CsWin32 bindings
+  ViewModels/MainViewModel.cs MVVM commands, filtering, dirty state, status
+  Assets/                    Application icons and package artwork
+  Package.appxmanifest       MSIX identity and capabilities
+  app.manifest               Administrator execution level and DPI awareness
+```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

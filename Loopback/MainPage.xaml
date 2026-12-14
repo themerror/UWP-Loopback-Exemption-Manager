@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="Loopback.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:Loopback"
+    xmlns:models="using:Loopback.Models"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:primitives="using:Microsoft.UI.Xaml.Controls.Primitives"
+    mc:Ignorable="d"
+    SizeChanged="Page_SizeChanged">
+
+    <Grid Padding="24,12,24,24" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Toolbar -->
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <AutoSuggestBox
+                x:Name="SearchBox"
+                Grid.Column="0"
+                AutomationProperties.Name="Search apps"
+                PlaceholderText="Search by name or directory"
+                Text="{x:Bind ViewModel.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                <AutoSuggestBox.QueryIcon>
+                    <SymbolIcon Symbol="Find" />
+                </AutoSuggestBox.QueryIcon>
+            </AutoSuggestBox>
+
+            <SelectorBar
+                x:Name="FilterBar"
+                Grid.Column="1"
+                SelectionChanged="FilterBar_SelectionChanged">
+                <SelectorBarItem x:Name="AllFilterItem" Text="All" IsSelected="True" />
+                <SelectorBarItem x:Name="ExemptedFilterItem" Text="Exempted" />
+                <SelectorBarItem x:Name="NotExemptedFilterItem" Text="Not exempted" />
+            </SelectorBar>
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+                <Button
+                    AutomationProperties.AutomationId="SelectAllButton"
+                    AutomationProperties.Name="{x:Bind ViewModel.SelectAllButtonText, Mode=OneWay}"
+                    Command="{x:Bind ViewModel.ToggleSelectAllCommand}"
+                    ToolTipService.ToolTip="{x:Bind ViewModel.SelectAllButtonToolTip, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE8B5;" FontSize="14" />
+                        <TextBlock Text="{x:Bind ViewModel.SelectAllButtonText, Mode=OneWay}" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    AutomationProperties.AutomationId="RefreshButton"
+                    AutomationProperties.Name="Refresh"
+                    Command="{x:Bind ViewModel.RefreshCommand}"
+                    ToolTipService.ToolTip="Reload app containers and current exemptions">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                        <TextBlock Text="Refresh" />
+                    </StackPanel>
+                </Button>
+                <Button
+                    AutomationProperties.AutomationId="SaveButton"
+                    AutomationProperties.Name="Save"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Command="{x:Bind ViewModel.SaveCommand}"
+                    ToolTipService.ToolTip="Apply the current exemption list">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE74E;" FontSize="14" />
+                        <TextBlock Text="Save" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Notifications -->
+        <StackPanel Grid.Row="1" Spacing="8">
+            <InfoBar
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.ShowElevationWarning, Mode=OneWay}"
+                Severity="Warning"
+                Title="Administrator privileges required"
+                Message="Restart the app as administrator to change loopback exemptions." />
+            <InfoBar
+                x:Name="StatusInfoBar"
+                Closed="StatusInfoBar_Closed"
+                IsOpen="{x:Bind ViewModel.IsStatusOpen, Mode=OneWay}"
+                Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                Severity="{x:Bind ViewModel.StatusSeverity, Mode=OneWay}" />
+        </StackPanel>
+
+        <!-- App table -->
+        <Border
+            Grid.Row="2"
+            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            BorderThickness="1"
+            CornerRadius="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Grid
+                    x:Name="TableHeader"
+                    Height="40"
+                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="48" />
+                        <ColumnDefinition Width="{x:Bind ViewModel.DisplayNameColumnWidth, Mode=OneWay}" />
+                        <ColumnDefinition Width="{x:Bind ViewModel.AppContainerNameColumnWidth, Mode=OneWay}" />
+                        <ColumnDefinition Width="{x:Bind ViewModel.WorkingDirectoryColumnWidth, Mode=OneWay}" />
+                        <ColumnDefinition Width="48" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="8,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="App Display Name" />
+                    <TextBlock
+                        Grid.Column="2"
+                        Margin="8,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="App Container Name" />
+                    <TextBlock
+                        Grid.Column="3"
+                        Margin="8,0"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Working Directory" />
+
+                    <Border
+                        Grid.Column="1"
+                        Width="1"
+                        Margin="0,8"
+                        HorizontalAlignment="Right"
+                        Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        IsHitTestVisible="False" />
+                    <primitives:Thumb
+                        Grid.Column="1"
+                        Width="11"
+                        Margin="0,0,-5,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Stretch"
+                        Background="Transparent"
+                        DragDelta="DisplayColumnSplitter_DragDelta"
+                        AutomationProperties.Name="Resize App Display Name column"
+                        ToolTipService.ToolTip="Drag to resize column" />
+                    <Border
+                        Grid.Column="2"
+                        Width="1"
+                        Margin="0,8"
+                        HorizontalAlignment="Right"
+                        Background="{ThemeResource DividerStrokeColorDefaultBrush}"
+                        IsHitTestVisible="False" />
+                    <primitives:Thumb
+                        Grid.Column="2"
+                        Width="11"
+                        Margin="0,0,-5,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Stretch"
+                        Background="Transparent"
+                        DragDelta="AppContainerColumnSplitter_DragDelta"
+                        AutomationProperties.Name="Resize App Container Name column"
+                        ToolTipService.ToolTip="Drag to resize column" />
+                </Grid>
+
+                <ListView
+                    x:Name="AppsList"
+                    Grid.Row="1"
+                    AutomationProperties.Name="App containers"
+                    ItemsSource="{x:Bind ViewModel.FilteredApps, Mode=OneWay}"
+                    SelectionMode="None">
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem">
+                            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                            <Setter Property="Padding" Value="0" />
+                            <Setter Property="Margin" Value="0" />
+                            <Setter Property="MinHeight" Value="48" />
+                        </Style>
+                    </ListView.ItemContainerStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="models:AppEntry">
+                            <Grid
+                                MinHeight="48"
+                                BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                                BorderThickness="0,0,0,1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="48" />
+                                    <ColumnDefinition Width="{x:Bind Columns.DisplayNameWidth, Mode=OneWay}" />
+                                    <ColumnDefinition Width="{x:Bind Columns.AppContainerNameWidth, Mode=OneWay}" />
+                                    <ColumnDefinition Width="{x:Bind Columns.WorkingDirectoryWidth, Mode=OneWay}" />
+                                    <ColumnDefinition Width="48" />
+                                </Grid.ColumnDefinitions>
+
+                                <CheckBox
+                                    Grid.Column="0"
+                                    MinWidth="0"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="{x:Bind DisplayName, Mode=OneWay}"
+                                    IsChecked="{x:Bind IsExempted, Mode=TwoWay}" />
+
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Margin="8,0"
+                                    VerticalAlignment="Center"
+                                    Text="{x:Bind DisplayName, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTipService.ToolTip="{x:Bind DisplayName, Mode=OneWay}" />
+
+                                <TextBlock
+                                    Grid.Column="2"
+                                    Margin="8,0"
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind AppContainerName, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTipService.ToolTip="{x:Bind AppContainerName, Mode=OneWay}" />
+
+                                <TextBlock
+                                    Grid.Column="3"
+                                    Margin="8,0"
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind WorkingDirectory, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    ToolTipService.ToolTip="{x:Bind WorkingDirectory, Mode=OneWay}" />
+
+                                <Button
+                                    Grid.Column="4"
+                                    Width="32"
+                                    Height="32"
+                                    Padding="0"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Click="CopyRow_Click"
+                                    AutomationProperties.Name="{x:Bind CopyButtonName, Mode=OneWay}"
+                                    ToolTipService.ToolTip="Copy app details">
+                                    <FontIcon Glyph="&#xE8C8;" FontSize="14" />
+                                </Button>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <StackPanel
+                    Grid.Row="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="8"
+                    Visibility="{x:Bind local:MainPage.BoolToVisibility(ViewModel.HasNoResults), Mode=OneWay}">
+                    <FontIcon
+                        HorizontalAlignment="Center"
+                        FontSize="32"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Glyph="&#xE721;" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="No matching apps" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Try a different search or filter." />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Footer -->
+        <Grid Grid.Row="3" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                Grid.Column="0"
+                VerticalAlignment="Center"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="{x:Bind ViewModel.SummaryText, Mode=OneWay}" />
+            <TextBlock
+                Grid.Column="1"
+                VerticalAlignment="Center"
+                Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                Text="Unsaved changes"
+                Visibility="{x:Bind local:MainPage.BoolToVisibility(ViewModel.IsDirty), Mode=OneWay}" />
+        </Grid>
+    </Grid>
+</Page>

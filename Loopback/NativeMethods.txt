@@ -1,0 +1,11 @@
+NetworkIsolationEnumAppContainers
+NetworkIsolationFreeAppContainers
+NetworkIsolationGetAppContainerConfig
+NetworkIsolationSetAppContainerConfig
+ConvertSidToStringSid
+ConvertStringSidToSid
+SHLoadIndirectString
+GetProcessHeap
+HeapFree
+LocalFree
+GetDpiForWindow

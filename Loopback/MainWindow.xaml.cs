@@ -1,151 +1,35 @@
-﻿using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using Microsoft.UI;
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Windows.Graphics;
+using Windows.Win32;
+using Windows.Win32.Foundation;
 
-namespace Loopback
+namespace Loopback;
+
+public sealed partial class MainWindow : Window
 {
-	/// <summary>
-	/// Interaction logic for MainWindow.xaml
-	/// </summary>
-	public partial class MainWindow : Window
-	{
-		private LoopUtil _loop;
-		private List<LoopUtil.AppContainer> appFiltered = new List<LoopUtil.AppContainer>();
-		private bool isDirty = false;
+    private const double DefaultWidthDip = 1120;
+    private const double DefaultHeightDip = 720;
 
-		public MainWindow()
-		{
-			InitializeComponent();
-			_loop = new LoopUtil();
-			dgLoopback.ItemsSource = appFiltered;
-			Filter(String.Empty, false, null);
-			ICollectionView cvApps = CollectionViewSource.GetDefaultView(dgLoopback.ItemsSource);
-		}
+    public MainWindow()
+    {
+        InitializeComponent();
 
-		private void btnRefresh_Click(object sender, RoutedEventArgs e)
-		{
-			_loop.LoadApps();
-			Filter(String.Empty, false, null);
-			txtFilter.Text = "";
-			Loopback_Enabled.IsChecked = false;
-			Loopback_Disabled.IsChecked = false;
-			isDirty = false;
-			Log("refreshed");
-		}
+        ExtendsContentIntoTitleBar = true;
+        SetTitleBar(AppTitleBar);
+        AppWindow.SetIcon("Assets/AppIcon.ico");
 
-		private void btnSave_Click(object sender, RoutedEventArgs e)
-		{
-			if (!isDirty)
-			{
-				Log("nothing to save");
-				return;
-			}
-			var save = _loop.SaveLoopbackState();
-			if (save == 0)
-			{
-                isDirty = false;
-                Log("Successfully set loopback excemptions");
-			}
-			else
-			{
-				var text = "save error,code " + save.ToString();
-                Log(text);
-                MessageBox.Show(this, text, "save error", MessageBoxButton.OK, MessageBoxImage.Error);
-			}
-		}
+        ResizeToDefaultSize();
+        RootFrame.Navigate(typeof(MainPage));
+    }
 
-		private void dgcbLoop_Click(object sender, RoutedEventArgs e)
-		{
-			isDirty = true;
-		}
-
-		private void Filter(string filter, bool Ischecked, bool? IsEnabled)
-		{
-			string appsInFilter = filter.ToUpper();
-			appFiltered.Clear();
-
-			foreach (LoopUtil.AppContainer app in _loop.Apps)
-			{
-				string appName = app.DisplayName.ToUpper();
-
-				if (string.IsNullOrEmpty(filter) || appName.Contains(appsInFilter))
-				{
-					if (Ischecked == false || app.LoopUtil == IsEnabled)
-					{
-						appFiltered.Add(app);
-					}
-				}
-			}
-			dgLoopback.Items.Refresh();
-		}
-
-		private void Log(String logtxt)
-		{
-			txtStatus.Text = DateTime.Now.ToString("T") +"  "+ logtxt;
-		}
-
-		private void Loopback_Click_Disabled(object sender, RoutedEventArgs e)
-		{
-			Filter(txtFilter.Text, (bool)Loopback_Disabled.IsChecked, false);
-			Loopback_Enabled.IsChecked = false;
-		}
-
-		private void Loopback_Click_Enabled(object sender, RoutedEventArgs e)
-		{
-			Filter(txtFilter.Text, (bool)Loopback_Enabled.IsChecked, true);
-			Loopback_Disabled.IsChecked = false;
-		}
-
-		private void txtFilter_KeyUp(object sender, KeyEventArgs e)
-		{
-			bool isEnabledChecked = (bool)Loopback_Enabled.IsChecked;
-			if (isEnabledChecked)
-			{
-				Filter(txtFilter.Text, (bool)Loopback_Enabled.IsChecked, isEnabledChecked);
-			}
-			else
-			{
-				Filter(txtFilter.Text, (bool)Loopback_Disabled.IsChecked, isEnabledChecked);
-			}
-		}
-
-		private void Window_Closing(object sender, CancelEventArgs e)
-		{
-			if (isDirty)
-			{
-				MessageBoxResult resp = System.Windows.MessageBox.Show("You have not saved your changes. Are you sure you want to exit ?", "Loopback Manager", MessageBoxButton.YesNo, MessageBoxImage.Question);
-				if (resp == MessageBoxResult.No)
-				{
-					e.Cancel = true;
-					return;
-				}
-			}
-			//To Do
-			_loop.FreeResources();
-		}
-
-        private void btnSelectAll_Click(object sender, RoutedEventArgs e)
-        {
-			foreach (var i in _loop.Apps)
-            {
-				if (!i.LoopUtil)
-				{
-					i.LoopUtil = true;
-					isDirty = true;
-				}
-            }
-        }
+    private void ResizeToDefaultSize()
+    {
+        IntPtr hwnd = Win32Interop.GetWindowFromWindowId(AppWindow.Id);
+        double scale = PInvoke.GetDpiForWindow(new HWND(hwnd)) / 96.0;
+        AppWindow.Resize(new SizeInt32(
+            (int)Math.Round(DefaultWidthDip * scale),
+            (int)Math.Round(DefaultHeightDip * scale)));
     }
 }
