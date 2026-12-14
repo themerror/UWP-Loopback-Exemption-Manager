@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <!-- Application settings -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
@@ -7,21 +8,35 @@
     <AssemblyName>Loopback</AssemblyName>
     <Version>2.0.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon Condition="Exists('Assets\AppIcon.ico')">Assets\AppIcon.ico</ApplicationIcon>
-    <Platforms>x64;ARM64</Platforms>
-    <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</Platform>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' and '$(Platform)' == 'ARM64'">win-arm64</RuntimeIdentifier>
-    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-x64</RuntimeIdentifier>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+
     <UseWinUI>true</UseWinUI>
     <WinUISDKReferences>false</WinUISDKReferences>
-    <EnableMsixTooling>true</EnableMsixTooling>
-    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>
 
-  <!-- Native AOT intent and diagnostics -->
+  <!-- Platforms must match Loopback.slnx (ARM64 and x64 only; no AnyCPU build is supported).
+       Publish profiles set Platform=x64 by default; pass -p:Platform=ARM64 for ARM64.
+       Direct project builds without a Platform fall back to x64. -->
+  <PropertyGroup>
+    <Platforms>ARM64;x64</Platforms>
+    <Platform Condition="'$(Platform)' == '' or '$(Platform)' == 'AnyCPU'">x64</Platform>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">win-$(Platform.ToLowerInvariant())</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <!-- Single-project MSIX tooling. EnableMsixTooling is also required by the
+       Windows App SDK single-file publish targets even for unpackaged builds. -->
+  <PropertyGroup>
+    <EnableMsixTooling>true</EnableMsixTooling>
+    <AppxPackageSigningEnabled>false</AppxPackageSigningEnabled>
+    <AppxBundle>Never</AppxBundle>
+    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
+  </PropertyGroup>
+
+  <!-- Native AOT and analyzer settings. AOT compilation runs on publish; Debug/F5
+       still uses CoreCLR while enforcing AOT/trimming compatibility checks. -->
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishAot>true</PublishAot>
@@ -31,40 +46,45 @@
     <PublishReadyToRun>false</PublishReadyToRun>
   </PropertyGroup>
 
+  <!-- MSIX visual assets. AppIcon.ico is also used by the window and title bar at runtime. -->
   <ItemGroup>
     <Content Include="Assets\**\*.png" />
     <Content Include="Assets\AppIcon.ico" CopyToPublishDirectory="PreserveNewest" />
     <Manifest Include="$(ApplicationManifest)" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)' != 'true' and '$(EnableMsixTooling)' == 'true'">
+  <!-- Enables the single-project MSIX experience in Visual Studio. -->
+  <ItemGroup>
     <ProjectCapability Include="Msix" />
   </ItemGroup>
 
+  <!-- Dependencies -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
-    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261102100" />
+    <!-- Windows App SDK components used by this app. Referencing the WinUI/DWrite/Runtime
+         components instead of the meta package avoids shipping unused AI/ML/Search/Widgets payload. -->
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     <PackageReference Include="Microsoft.WindowsAppSDK.DWrite" Version="2.7.2" />
     <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.7.2" />
+
+    <!-- Observable models / MVVM commands and CsWin32 Win32 interop generation. -->
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Windows.CsWin32" Version="0.3.371" PrivateAssets="all" />
+
+    <!-- SDK build tools. MSIX 1.7.261102100 is required on .NET 11 so AOT MSIX
+         payload filtering removes CoreCLR/managed files from the package. -->
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+    <PackageReference Include="Microsoft.Windows.SDK.BuildTools.MSIX" Version="1.7.261102100" />
+
+    <!-- WinApp CLI integration for `winapp run` and WinUI analyzer rules. -->
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinApp" Version="0.8.0" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools.WinUIAnalyzer" Version="*" PrivateAssets="all" />
   </ItemGroup>
 
-  <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)' != 'true' and '$(EnableMsixTooling)' == 'true'">
-    <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
-  </PropertyGroup>
-
   <!-- Native AOT emits both managed and native .pdb files; keep them out of the MSIX payload
        to avoid duplicate flattening errors (APPX1101). -->
-  <Target Name="ExcludeSymbolsFromAppxPayload"
-          BeforeTargets="_ComputeAppxPackagePayload"
-          Condition="'$(AppxPackage)' == 'true'">
+  <Target Name="ExcludeSymbolsFromAppxPayload" BeforeTargets="_ComputeAppxPackagePayload" Condition="'$(AppxPackage)' == 'true'">
     <ItemGroup>
-      <PackagingOutputs Remove="@(PackagingOutputs)"
-                        Condition="'%(PackagingOutputs.Extension)' == '.pdb'" />
+      <PackagingOutputs Remove="@(PackagingOutputs)" Condition="'%(PackagingOutputs.Extension)' == '.pdb'" />
     </ItemGroup>
   </Target>
 </Project>

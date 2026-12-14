@@ -23,14 +23,40 @@ This is an independent rewrite built with **WinUI 3**, **Windows App SDK**, **Cs
 - Windows 10 version 1809 or later (elevated packaged WinUI 3 apps require Windows 11)
 - Administrator privileges to change system-wide loopback exemptions
 - [.NET 11 SDK](https://dotnet.microsoft.com/)
-- Visual Studio or Build Tools with the **Desktop development with C++** workload for Native AOT
-- [WinApp CLI](https://github.com/microsoft/WinAppCli) 0.7 or later for running and packaging
+- Visual Studio 2022 17.13+ / Visual Studio 2026, or VS Code + C# Dev Kit
+- **Desktop development with C++** workload or Build Tools for Native AOT
+- [WinApp CLI](https://github.com/microsoft/WinAppCli) 0.7 or later (and its VS Code extension for F5 debugging)
+- **Developer Mode** enabled in Windows Settings for packaged MSIX debugging
 
-## Build and run
+## Using Visual Studio
+
+1. Open `Loopback.slnx` in Visual Studio 2022 (17.13+) or Visual Studio 2026 with these workloads installed:
+   - **Desktop development with C++** (required for Native AOT)
+   - **.NET desktop development**
+   - Enable **Developer Mode** in Windows Settings for packaged MSIX debugging.
+2. In the toolbar choose configuration **Debug** and platform **x64** or **ARM64** (`Loopback.slnx` exposes both).
+3. Choose the launch target:
+   - `Loopback (Package)` — packaged MSIX debug with package identity.
+   - `Loopback (Unpackaged)` — direct unpackaged debug.
+4. Press **F5** (or **Ctrl+F5** to run without debugging). The app requests Administrator privileges because of `app.manifest`.
+5. Publish from the **Publish** page / right-click project **Publish** by selecting one of the four profiles in `Loopback/Properties/PublishProfiles/` (`MSIX-Depend`, `MSIX-SelfContain`, `Unpackaged-SelfContain`, `Unpackaged-SelfContain-SingleFile`). The profiles already specify `Configuration`, `Platform`, `TargetFramework`, and `RuntimeIdentifier`. For MSIX single-project projects, the **Package and Publish** wizard can also be used. If your VS installation hides folder publish profiles for a WinUI MSIX project, run the `dotnet publish` command in the integrated terminal (see below).
+
+## Using VS Code
+
+1. Install the recommended extensions when prompted (`.vscode/extensions.json`):
+   - **WinApp CLI** (`Microsoft-WinAppCLI.winapp`) for launch/debug, UI inspection, and packaging.
+   - **C# Dev Kit** for C# editing/build integration.
+2. Install the [WinApp CLI](https://github.com/microsoft/WinAppCli) and enable **Developer Mode** in Windows Settings.
+3. Open the repository root folder (not `Loopback/`).
+4. Build: press **Ctrl+Shift+B** to run the default `Build` task; pick `x64` or `ARM64` when prompted (defaults to `x64`).
+5. Run/debug: press **F5** and choose **WinApp: Launch and Attach**, or run the `Run (packaged dev)` task from **Terminal → Run Task**.
+6. Publish: **Terminal → Run Task** → choose `Publish: MSIX-Depend`, `Publish: MSIX-SelfContain`, `Publish: Unpackaged-SelfContain`, or `Publish: Unpackaged-SelfContain-SingleFile`; choose `x64` or `ARM64` when prompted.
+
+## Build and run (CLI)
 
 ```powershell
 # Build the solution
-dotnet build Loopback.slnx
+dotnet build Loopback.slnx -p:Platform=x64
 
 # Run the packaged development build (requires Administrator / UAC)
 cd Loopback
@@ -46,8 +72,8 @@ All profiles default to x64; add `-p:Platform=ARM64` to publish for ARM64.
 
 | Profile | Output | Runtime |
 |---------|--------|---------|
-| `MSIX-Depend` | `Loopback\AppPackages\Loopback_1.0.0.0_Test\Loopback_1.0.0.0_x64.msix` (~4 MB unsigned) | MSIX, framework-dependent on Windows App Runtime 2.7, .NET Native AOT |
-| `MSIX-SelfContain` | `Loopback\AppPackages\Loopback_1.0.0.0_Test\Loopback_1.0.0.0_x64.msix` (~27 MB unsigned) | MSIX, self-contained Windows App SDK, .NET Native AOT |
+| `MSIX-Depend` | `Loopback\AppPackages\Loopback_2.0.0.0_x64_Test\Loopback_2.0.0.0_x64.msix` (~4 MB unsigned) | MSIX, framework-dependent on Windows App Runtime 2.7, .NET Native AOT |
+| `MSIX-SelfContain` | `Loopback\AppPackages\Loopback_2.0.0.0_x64_Test\Loopback_2.0.0.0_x64.msix` (~27 MB unsigned) | MSIX, self-contained Windows App SDK, .NET Native AOT |
 | `Unpackaged-SelfContain` | folder under `Loopback\bin\Release\net11.0-windows10.0.26100.0\win-x64\Unpackaged-SelfContain\` | Unpackaged self-contained, .NET Native AOT |
 | `Unpackaged-SelfContain-SingleFile` | single `Loopback.exe` under `...\win-x64\Unpackaged-SelfContain-SingleFile\` (~72 MB compressed) | Unpackaged self-contained, single-file CoreCLR |
 
@@ -73,7 +99,7 @@ winapp cert generate --manifest .\Package.appxmanifest
 winapp cert install .\devcert.pfx
 
 # Option 2: sign the published MSIX before distribution
-winapp sign .\AppPackages\Loopback_1.0.0.0_Test\Loopback_1.0.0.0_x64.msix .\devcert.pfx
+winapp sign .\AppPackages\Loopback_2.0.0.0_x64_Test\Loopback_2.0.0.0_x64.msix .\devcert.pfx
 ```
 
 Keep generated `.pfx` files and passwords out of source control.

@@ -1,0 +1,6 @@
+{
+  "recommendations": [
+    "Microsoft-WinAppCLI.winapp",
+    "ms-dotnettools.csdevkit"
+  ]
+}

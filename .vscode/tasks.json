@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "inputs": [
+    {
+      "id": "platform",
+      "type": "pickString",
+      "description": "Target platform",
+      "options": ["x64", "ARM64"],
+      "default": "x64"
+    }
+  ],
+  "tasks": [
+    {
+      "label": "Build",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "Loopback.slnx", "-p:Platform=${input:platform}"],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Run (packaged dev)",
+      "type": "process",
+      "command": "winapp",
+      "args": ["run", ".", "--detach", "--json"],
+      "options": {
+        "cwd": "${workspaceFolder}/Loopback"
+      }
+    },
+    {
+      "label": "Publish: MSIX-Depend",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["publish", "Loopback/Loopback.csproj", "-c", "Release", "-p:Platform=${input:platform}", "-p:PublishProfile=MSIX-Depend"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Publish: MSIX-SelfContain",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["publish", "Loopback/Loopback.csproj", "-c", "Release", "-p:Platform=${input:platform}", "-p:PublishProfile=MSIX-SelfContain"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Publish: Unpackaged-SelfContain",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["publish", "Loopback/Loopback.csproj", "-c", "Release", "-p:Platform=${input:platform}", "-p:PublishProfile=Unpackaged-SelfContain"],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "Publish: Unpackaged-SelfContain-SingleFile",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["publish", "Loopback/Loopback.csproj", "-c", "Release", "-p:Platform=${input:platform}", "-p:PublishProfile=Unpackaged-SelfContain-SingleFile"],
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}
