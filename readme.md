@@ -88,6 +88,8 @@ dotnet publish Loopback\Loopback.csproj -c Release -p:Platform=ARM64 -p:PublishP
 ```
 
 > **Single-file + Native AOT limitation:** .NET Native AOT does not support bundling the native Windows App SDK runtime files into a single self-extracting executable (`IncludeNativeLibrariesForSelfExtract` is not implemented for `PublishAot`). The `Unpackaged-SelfContain-SingleFile` profile therefore uses self-contained CoreCLR + compressed single-file extraction so it produces an actual single EXE. The other three profiles use Native AOT. `MSIX-Depend` requires the Windows App Runtime 2.7 to be installed on the target machine.
+>
+> The Native AOT profiles set `UseOptimizedPublish=false` because .NET 11's optimized AOT publish path skips the WinUI compiled XAML/PRI generation step; without it `Loopback.pri` is missing compiled resources and the app exits at startup with a XAML resource error.
 
 ### Signing an MSIX (optional)
 

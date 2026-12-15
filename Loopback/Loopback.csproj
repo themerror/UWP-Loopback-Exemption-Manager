@@ -40,6 +40,9 @@
   <PropertyGroup>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PublishAot>true</PublishAot>
+    <!-- .NET 11's optimized AOT publish skips Build targets that generate WinUI compiled
+         XAML/PRI resources; keep the full publish path so Loopback.pri is complete. -->
+    <UseOptimizedPublish>false</UseOptimizedPublish>
     <SuppressTrimAnalysisWarnings>false</SuppressTrimAnalysisWarnings>
     <TrimmerSingleWarn>false</TrimmerSingleWarn>
     <CsWinRTAotWarningLevel>2</CsWinRTAotWarningLevel>
